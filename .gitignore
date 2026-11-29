@@ -1,0 +1,27 @@
+# --- MATLAB / Simulink: artefactos que se regeneran solos ---
+slprj/
+*.slxc
+*.asv
+*.autosave
+*.slx.autosave
+
+# --- Resultados pesados y regenerables ---
+# El GIF/MP4 de una corrida 3D pesa ~18 MB y se regenera con
+# run_cannon_bullet_4(..., Export="gif", Frames=60). Los PNG y MAT sí se versionan.
+results/cannon_bullet_4/*.gif
+results/cannon_bullet_4/*.mp4
+
+# --- Material local que no forma parte del proyecto ---
+# .agents/ son las skills del agente (tooling de la maquina, ~1.3 MB / 243 archivos).
+# opencode.json lleva rutas absolutas de esta instalacion.
+# backup/ son copias locales de modelos anteriores; no hacen falta para ejecutar.
+.agents/
+opencode.json
+backup/
+
+# --- Sistema operativo y editores ---
+Thumbs.db
+desktop.ini
+.DS_Store
+*.swp
+~$*
