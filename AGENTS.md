@@ -3,13 +3,13 @@
 ## Project
 
 Cannon-bullet trajectory simulation. MATLAB R2024a / Simulink R2024a.
-Git-initialized (local only, no remote), no package manager.
+Git: 10 commits temáticos en local (`master`), sin remoto; repo listo para publicar.
 
 **Modelo 3D:** `docs/modelo_3d.md` (convención de ejes, ecuaciones y validación).
 **Doc interactivo:** `docs/drift_estriado_yaw.html` (estriado, yaw y drift).
 **Portada del repo:** `README.md` (recorrido #1→#4, inicio rápido y mapa de carpetas).
-**Próxima sesión:** `docs/notas_siguiente_sesion.md` — wrapper didáctico para posgrado,
-edición manual del paper de #3 (usuario) y commit inicial de git.
+**Próxima sesión:** `docs/notas_siguiente_sesion.md` — edición manual del paper de #3 (usuario)
+y primer push a GitHub (renombrar `master` → `main` si se quiere alinear con el valor por defecto).
 
 ## Repository Layout
 
@@ -88,8 +88,12 @@ El botón «plot3D» es un bloque real **Callback Button** (`simulink_hmi_blocks
 - **Wrapper didáctico para posgrado (2026-11-29)**: `docs/curso_guia_docente.md` (4 sesiones,
   objetivos, itinerario, rúbrica y soluciones), `docs/curso_cuaderno_estudiante.md` (ejercicios y
   valores de referencia) y `recorrido_cannon.m` (tabla comparativa de las cuatro etapas).
-- **Pendiente (próxima sesión):** edición manual del paper de #3 por parte del usuario y commit
-  inicial de git.
+- **Repo preparado para publicar (2026-11-29):** `.gitignore` revisado y 10 commits temáticos en
+  local, sin remoto (158 archivos, 18.6 MB; clon verificado). Pendiente: edición manual del paper
+  de #3 (usuario) y primer push (renombrar `master` → `main` si se desea).
+- **Prueba de "usuario cero" (2026-11-29):** clon limpio + recorrido literal del README. Corregidos
+  `addpath('optim')` para `demo_gaussNewton_cannon`, las notas obsoletas sobre `backup/`/git y la
+  lista de variables y archivos que deja cada corrida.
 
 ## Running Simulations
 

@@ -75,9 +75,11 @@ efectivo de 0.50. Y el modelo es plano, así que el drift entra como corrección
 ## Inicio rápido
 
 Requisitos: MATLAB R2024a con Simulink. El paso 3 necesita además Simulink Design Optimization, y
-el contraste de `optim/` con `lsqnonlin`, Optimization Toolbox.
+el contraste de `optim/` con `lsqnonlin`, Optimization Toolbox. No hay nada que instalar: clona o
+descarga el repositorio y abre MATLAB **en la carpeta raíz** (basta con que sea la carpeta actual,
+no hace falta `addpath`; los modelos se cargan por nombre).
 
-Abre MATLAB **en la carpeta raíz del repo** (los modelos se cargan por nombre) y ejecuta:
+Ejecuta:
 
 ```matlab
 run_cannon_bullet_1          % script: simula, grafica y deja las métricas en el workspace
@@ -85,6 +87,11 @@ run_cannon_bullet_2          % script: ídem + guarda data/cannon_bullet_2.mat
 out = run_cannon_bullet_4();                    % función: 3D sin azimut
 out = run_cannon_bullet_4(Delta0=15*pi/180, Drift=true);
 ```
+
+**Qué mirar al terminar.** Se abre una figura con la trayectoria animada y en el workspace quedan
+`impact_distance`, `max_height` e `impact_time` (m, m, s), además de `x`, `y`, `time` y `out`. El
+3D devuelve `out` y deja `metrics3d` (`range`, `maxHeight`, `lateralDrift`, …); cada corrida
+guarda su PNG y su MAT en `results/cannon_bullet_4/`.
 
 > `run_cannon_bullet_1` y `run_cannon_bullet_2` son **scripts**: se invocan sin paréntesis.
 > `run_cannon_bullet_4` sí es función y acepta opciones (`V0`, `Theta0`, `Delta0`, `Cd`, `Rho`,
@@ -104,6 +111,7 @@ con la sesión guardada en `data/cannon_bullet_3_spesession.mat` (ver
 Módulo de optimización (independiente de Simulink):
 
 ```matlab
+addpath('optim')                                 % el módulo vive en optim/
 runtests('optim/testGaussNewton.m')              % 5/5 PASS
 demo_gaussNewton_cannon                          % tres casos + contraste con lsqnonlin
 ```
@@ -123,7 +131,6 @@ CannonBullet/
 ├── docs/                                       papers .mlx/.pdf, notas y documentación
 ├── optim/                                      Gauss-Newton / Levenberg-Marquardt en MATLAB
 ├── results/                                    figuras, GIF/MP4 y MAT de las corridas
-└── backup/                                     copias de los modelos anteriores
 ```
 
 Los `.slx` viven en la raíz **a propósito**: `load_system('cannon_bullet_N')` funciona con la
@@ -143,7 +150,7 @@ sistemas dinámicos**: cuatro sesiones de dos horas, un modelo por sesión, del 
 | [`recorrido_cannon.m`](recorrido_cannon.m) | Comprobación del entorno: recorre los cuatro modelos y resume sus métricas en una tabla |
 
 ```matlab
-recorrido_cannon                 % tabla de las cuatro etapas (2 s)
+recorrido_cannon                 % tabla de las cuatro etapas (unos 10 s)
 recorrido_cannon(Graficas=true)  % + comparación 2D y vista superior del drift
 recorrido_cannon(Delta0=30)      % cambia el azimut del módulo 4
 ```
@@ -189,6 +196,13 @@ animación de la estimación a partir de `results/cannon_bullet_3/sdo_replay_est
 - **Cargas en la misma sesión:** el último `PreLoadFcn` gana. Si simulas varios modelos,
   recarga el que vayas a usar.
 - **Botón Run:** no ejecuta el post-proceso. Usa los `run_cannon_bullet_*`.
-- **No borres** `backup/` hasta que exista un commit de git: no hay historial todavía.
+- **Ejecutar escribe archivos:** `run_cannon_bullet_2` regenera `data/cannon_bullet_2.mat` y una
+  corrida de #4 deja su PNG/MAT en `results/cannon_bullet_4/`. Es normal que `git status` los
+  marque como modificados; `git checkout -- data results` descarta esos cambios.
+- **Recuperar un original:** los `.slx`, `data/*.mat` y `results/*` están versionados, así que
+  `git checkout -- <archivo>` devuelve cualquier archivo a su estado del último commit.
+- **No cambies la estructura de `cannon_bullet_3.slx`:** la sesión de SDO está atada a los nombres
+  de bloque. Para variar parámetros usa `Simulink.SimulationInput` y `setVariable`.
+- **`d` y `s` son el calibre y el área del proyectil:** no las uses como contador de bucle.
 
 Problemas conocidos y detalles de implementación: [`AGENTS.md`](AGENTS.md).
