@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drift: estriado, yaw y desviación lateral</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#0f172a; --muted:#5b6779; --line:#dde3ee;
+    --blue:#2563eb; --red:#dc2626; --green:#047857; --purple:#6d28d9;
+    --amber:#b45309; --cyan:#0e7490;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55}
+  .hero{background:radial-gradient(1200px 500px at 20% -10%,#1e3a8a 0%,#0f172a 60%,#0b1220 100%);
+    color:#e8eefc;padding:56px 24px 40px}
+  .hero .wrap{max-width:1120px;margin:0 auto}
+  .kicker{text-transform:uppercase;letter-spacing:.16em;font-size:12px;color:#93c5fd;margin:0 0 10px}
+  .hero h1{font-size:clamp(28px,4.4vw,46px);line-height:1.1;margin:0 0 14px;font-weight:700}
+  .hero p{margin:0;max-width:820px;color:#c7d2fe;font-size:17px}
+  .hero .chips{margin-top:18px;display:flex;gap:8px;flex-wrap:wrap}
+  .chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);
+    padding:5px 10px;border-radius:999px;font-size:12.5px;color:#dbeafe}
+
+  .controls{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.97);
+    backdrop-filter:blur(8px);border-bottom:1px solid var(--line);
+    box-shadow:0 4px 18px rgba(15,23,42,.06)}
+  .controls .wrap{max-width:1120px;margin:0 auto;padding:10px 24px;
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 16px;align-items:end}
+  .ctl{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .ctl > label{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+  .ctl b{color:var(--ink)}
+  input[type=range]{width:100%;accent-color:var(--blue)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+  .seg button{flex:1;border:0;background:#fff;padding:7px 6px;font-size:13px;cursor:pointer;color:var(--muted)}
+  .seg button.on{background:#0f172a;color:#fff}
+  .btn{border:1px solid var(--line);background:#0f172a;color:#fff;border-radius:9px;
+    padding:8px 12px;font-size:13px;cursor:pointer}
+  .btn.ghost{background:#fff;color:var(--ink)}
+
+  main{max-width:1120px;margin:0 auto;padding:6px 24px 60px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:24px;margin:20px 0;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+  .card h2{margin:0 0 4px;font-size:23px;letter-spacing:-.01em}
+  .card h2 .num{color:var(--blue);margin-right:8px}
+  .card .sub{margin:0 0 18px;color:var(--muted);font-size:14.5px}
+  .grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:26px;align-items:center}
+  .grid2.flip{grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+  @media(max-width:860px){.grid2,.grid2.flip{grid-template-columns:1fr}}
+  .viz svg{width:100%;height:auto;display:block}
+  .prose p{margin:0 0 12px}
+  .prose ul{margin:0 0 12px 18px;padding:0}
+  .prose li{margin:6px 0}
+  .note{background:#fffbeb;border-left:4px solid var(--amber);padding:10px 14px;
+    border-radius:8px;font-size:14px;margin:14px 0 0;color:#422006}
+  .formula{background:#f8fafc;border:1px solid var(--line);border-radius:10px;
+    padding:10px 14px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+    font-size:13.5px;overflow-x:auto;margin:10px 0}
+  .readouts{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px;margin-top:16px}
+  .stat{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:9px 11px}
+  .stat b{display:block;font-size:19px;letter-spacing:-.01em}
+  .stat span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:10px}
+  .legend i{display:inline-block;width:22px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .pill{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:999px;
+    padding:2px 9px;font-size:12px;font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:14px;margin:10px 0}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+  .tag-red{color:var(--red);font-weight:600}
+  .tag-green{color:var(--green);font-weight:600}
+  .footer{max-width:1120px;margin:0 auto;padding:0 24px 40px;color:var(--muted);font-size:13px}
+  .kbd{font-family:ui-monospace,Consolas,monospace;background:#f1f5f9;border:1px solid var(--line);
+    border-radius:5px;padding:1px 5px;font-size:12px}
+  #spinRotor{transform-box:view-box;transform-origin:150px 150px;animation:rot 1.2s linear infinite}
+  #spinRotor.rev{animation-direction:reverse}
+  @keyframes rot{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arrBlue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+    <marker id="arrRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#047857"/></marker>
+    <marker id="arrPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6d28d9"/></marker>
+    <marker id="arrAmber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b45309"/></marker>
+    <marker id="arrGray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+    <marker id="arrCyan" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0e7490"/></marker>
+  </defs>
+</svg>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">Balística exterior · documento interactivo</p>
+    <h1>Por qué se desvía lateralmente un proyectil de artillería</h1>
+    <p>El estriado hace girar el proyectil; el giro, junto con un pequeño <b>yaw</b>, genera una fuerza
+    aerodinámica lateral que produce una desviación sistemática llamada <b>drift</b>. Aquí puedes
+    mover los vectores, cambiar el sentido del estriado y ver cómo crece la desviación.</p>
+    <div class="chips">
+      <span class="chip">v₀ = 740 m/s · θ₀ = 45° · z₀ = 20 m</span>
+      <span class="chip">Trayectoria calculada con el mismo modelo 2D del proyecto</span>
+      <span class="chip">Drift empírico: K·t²·cos α (Chand &amp; Panda, 2007)</span>
+    </div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="wrap">
+    <div class="ctl">
+      <label>Estriado</label>
+      <div class="seg" id="twistSeg">
+        <button data-dir="right" class="on">Derechas</button>
+        <button data-dir="left">Izquierdas</button>
+      </div>
+    </div>
+    <div class="ctl"><label>Estría: <b id="rateVal">18</b> cal/vuelta</label>
+      <input id="rate" type="range" min="10" max="30" step="1" value="18"></div>
+    <div class="ctl"><label>Yaw real: <b id="yawVal">0,60°</b> (×8 visual)</label>
+      <input id="yaw" type="range" min="0" max="1.5" step="0.05" value="0.6"></div>
+    <div class="ctl"><label>Tiempo: <b id="tVal">0,0 s</b></label>
+      <input id="time" type="range" min="0" max="53" step="0.1" value="0"></div>
+    <div class="ctl"><label>Azimut δ: <b id="deltaVal">0°</b></label>
+      <input id="delta" type="range" min="0" max="25" step="1" value="0"></div>
+    <div class="ctl"><label>K: <b id="kVal">0,65</b> m/s²</label>
+      <input id="k" type="range" min="0.40" max="0.80" step="0.01" value="0.65"></div>
+    <div class="ctl"><label>Vista 3D: <b id="viewVal">35°</b></label>
+      <input id="view" type="range" min="0" max="180" step="1" value="35"></div>
+    <div class="ctl"><label>&nbsp;</label><button id="play" class="btn">▶ Reproducir</button></div>
+  </div>
+</div>
+
+<main>
+
+  <!-- 1. ESTRIADO -->
+  <section class="card" id="s1">
+    <h2><span class="num">1</span>El estriado impone el giro</h2>
+    <p class="sub">Dos vistas: desde atrás (donde se ve el sentido de giro) y el efecto sobre el proyectil.</p>
+    <div class="grid2">
+      <div class="viz"><svg id="spinViz" viewBox="0 0 300 300" role="img" aria-label="Sección del ánima y giro del proyectil"></svg></div>
+      <div class="prose">
+        <p>El ánima del cañón tiene <b>estrías helicoidales</b>. Al pasar, obligan al proyectil a girar sobre
+        su eje longitudinal. Ese giro es lo que lo estabiliza giroscópicamente, pero también es el origen
+        del drift: <b>sin giro no hay drift giroscópico</b>.</p>
+        <ul>
+          <li><b>Estría a derechas:</b> visto desde atrás (desde el cañón), el proyectil gira en sentido
+          <b>horario</b>; la desviación es hacia la <b>derecha</b> del tirador.</li>
+          <li><b>Estría a izquierdas:</b> giro antihorario; la desviación se invierte.</li>
+          <li>El paso de estría (calibres por vuelta) fija la velocidad de giro: menos paso → más rpm.</li>
+        </ul>
+        <div class="readouts">
+          <div class="stat"><b id="rpmRead">—</b><span>rpm reales</span></div>
+          <div class="stat"><b id="pitchRead">—</b><span>una vuelta cada</span></div>
+          <div class="stat"><b id="senseRead">—</b><span>sentido (desde atrás)</span></div>
+        </div>
+        <div class="note">La animación está ralentizada: a 740 m/s y 18 calibres/vuelta el proyectil
+        gira a decenas de miles de rpm. Lo importante es el <b>sentido</b>, no la velocidad visual.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. YAW -->
+  <section class="card" id="s2">
+    <h2><span class="num">2</span>El yaw y la fuerza lateral</h2>
+    <p class="sub">Vista local desde arriba, con el proyectil viajando hacia la derecha.</p>
+    <div class="grid2 flip">
+      <div class="prose">
+        <p>El eje del proyectil <b>no coincide exactamente</b> con la tangente a la trayectoria. Ese ángulo
+        pequeño es el <b>yaw</b> (ángulo de ataque). Con el proyectil girando, el aire lo golpea de forma
+        asimétrica y aparece una <b>fuerza perpendicular a la velocidad</b>.</p>
+        <p>La dinámica giroscópica lleva el eje a un yaw de equilibrio (<i>yaw de reposo</i>), de modo que la
+        fuerza lateral es aproximadamente constante durante el vuelo. Por eso la desviación crece como
+        <b>t²</b>.</p>
+        <div class="formula">a<sub>lateral</sub> ≈ 2K ≈ 1,3 m/s² &nbsp;&nbsp;·&nbsp;&nbsp;
+          a<sub>arrastre</sub>(0) ≈ k·V₀² ≈ 114 m/s²</div>
+        <p>La fuerza lateral es solo <b>~1 % del arrastre</b> al inicio, pero actúa durante ~53 s:
+        pequeña fuerza × mucho tiempo = cientos de metros.</p>
+        <p class="pill">Mueve el yaw y cambia el estriado para ver cómo cambian los vectores.</p>
+      </div>
+      <div class="viz"><svg id="zoomViz" viewBox="0 0 720 330" role="img" aria-label="Vectores de velocidad, eje, arrastre y fuerza lateral"></svg></div>
+    </div>
+    <div class="readouts">
+      <div class="stat"><b id="sideAcc">—</b><span>aceleración lateral (2K)</span></div>
+      <div class="stat"><b id="dragNow">—</b><span>arrastre en el instante actual</span></div>
+      <div class="stat"><b id="ratioNow">—</b><span>lateral / arrastre</span></div>
+      <div class="stat"><b id="vNow">—</b><span>velocidad actual |v|</span></div>
+    </div>
+  </section>
+
+  <!-- 3. TOP VIEW -->
+  <section class="card" id="s3">
+    <h2><span class="num">3</span>El drift es perpendicular al plano de tiro</h2>
+    <p class="sub">Vista desde arriba. <b>x</b> (alcance) hacia arriba, <b>y</b> (lateral) hacia la derecha del tirador.</p>
+    <div class="grid2">
+      <div class="viz"><svg id="topViz" viewBox="0 0 760 540" role="img" aria-label="Trayectoria vista desde arriba con drift"></svg></div>
+      <div class="prose">
+        <p>Si solo cambias el <b>azimut δ</b>, la trayectoria sigue siendo plana: es una recta en esta vista
+        y cumple <b>y/x = tan δ</b>. Eso <b>no es drift</b>: es apuntar en otra dirección.</p>
+        <p>El drift, en cambio, es una desviación <b>perpendicular al plano de tiro</b>. Con δ = 0 coincide
+        con el eje y; con δ ≠ 0 tiene componentes en x y en y. Por eso la curva corregida no es una
+        simple recta paralela.</p>
+        <ul>
+          <li>La recta azul es la trayectoria geométrica (solo δ).</li>
+          <li>La curva ámbar añade el drift empírico <b>K·t²·cos α</b>.</li>
+          <li>Cambia el estriado: el sentido del drift se invierte.</li>
+          <li>Cambia δ: el plano gira y el drift sigue siendo perpendicular a él.</li>
+        </ul>
+        <div class="note">El modelo empírico del paper añade el drift como <b>desplazamiento</b>, no como
+        fuerza: no cambia el alcance, la altura ni el tiempo de vuelo. En esta vista los ejes x e y usan
+        <b>escalas independientes</b> para que el drift sea visible.</div>
+      </div>
+    </div>
+    <div class="readouts">
+      <div class="stat"><b id="sNow">—</b><span>alcance en el plano s(t)</span></div>
+      <div class="stat"><b id="zNow">—</b><span>altura z(t)</span></div>
+      <div class="stat"><b id="dNow">—</b><span>drift D(t) ⊥ plano</span></div>
+      <div class="stat"><b id="xNow">—</b><span>componente global x</span></div>
+      <div class="stat"><b id="yNow">—</b><span>componente global y</span></div>
+      <div class="stat"><b id="dEnd">—</b><span>drift al impacto</span></div>
+    </div>
+    <p class="sub" style="margin:22px 0 8px">Crecimiento del drift con el tiempo</p>
+    <div class="viz"><svg id="driftChart" viewBox="0 0 760 220" role="img" aria-label="Drift frente al tiempo"></svg></div>
+    <div class="note">El drift crece aproximadamente como <b>t²</b>: una fuerza lateral casi constante
+    integrada dos veces. A los 53 s ya son cientos de metros.</div>
+  </section>
+
+  <!-- 4. SIDE VIEW -->
+  <section class="card" id="s4">
+    <h2><span class="num">4</span>La vista lateral: el drift no se ve aquí</h2>
+    <p class="sub">Plano de tiro (s, z). El arrastre y la gravedad explican la forma de la trayectoria; el drift es perpendicular a este plano.</p>
+    <div class="viz"><svg id="sideViz" viewBox="0 0 760 360" role="img" aria-label="Trayectoria en el plano de tiro"></svg></div>
+    <div class="readouts">
+      <div class="stat"><b id="rangeStat">—</b><span>alcance total (s)</span></div>
+      <div class="stat"><b id="hmaxStat">—</b><span>altura máxima</span></div>
+      <div class="stat"><b id="tmaxStat">—</b><span>tiempo de vuelo</span></div>
+    </div>
+    <div class="note">El vector azul es la velocidad (tangente); el rojo, el arrastre (opuesto a la velocidad);
+    el gris, la gravedad. El drift no aparece en esta vista porque es perpendicular al plano.</div>
+  </section>
+
+  <!-- 5. 3D -->
+  <section class="card" id="s5">
+    <h2><span class="num">5</span>Vista 3D: el plano, la trayectoria y el drift</h2>
+    <p class="sub">Rota la vista para ver que la desviación sale del plano de tiro.</p>
+    <div class="viz"><svg id="isoViz" viewBox="0 0 760 540" role="img" aria-label="Vista isométrica de la trayectoria y el drift"></svg></div>
+    <div class="legend">
+      <span><i style="background:#2563eb"></i>Trayectoria geométrica (solo δ)</span>
+      <span><i style="background:#b45309"></i>Con drift empírico</span>
+      <span><i style="background:#047857"></i>Vector de drift</span>
+    </div>
+  </section>
+
+  <!-- 6. REALIDAD -->
+  <section class="card" id="s6">
+    <h2><span class="num">6</span>Del modelo empírico a la realidad</h2>
+    <p class="sub">Qué reproduce bien y qué no.</p>
+    <div class="grid2">
+      <div class="prose">
+        <p>El paper ajusta el drift con <b>un solo parámetro K</b> y lo compara con medidas de radar Doppler.
+        Reproduce la forma (<b>t²</b>) y el orden de magnitud, pero <b>no es una predicción ciega</b>: K se
+        calibra con los mismos disparos.</p>
+        <ul>
+          <li>Con <b>K = 0,65</b> (tabla del paper) el drift al impacto sale <b id="k065">—</b>.</li>
+          <li>Para reproducir los <b>1406,5 m</b> que reportan, el K efectivo es <b id="keff">—</b>.</li>
+          <li>El modelo ignora el decaimiento del giro, la variación de densidad con la altura y la fase
+          transitoria del yaw.</li>
+          <li>Para más rigor: <b>MPM</b> (yaw de reposo con coeficientes aerodinámicos) o <b>6-DOF</b>.</li>
+        </ul>
+      </div>
+      <div>
+        <table>
+          <tr><th></th><th>Arrastre (drag)</th><th>Drift</th></tr>
+          <tr><td>Dirección</td><td>opuesta a <b>v</b></td><td>⊥ plano de tiro</td></tr>
+          <tr><td>Origen</td><td>fuerza aerodinámica ∥ v</td><td>yaw + giro (fuerza lateral)</td></tr>
+          <tr><td>Efecto</td><td>frena, cambia alcance/altura/tiempo</td><td>solo desplaza lateralmente</td></tr>
+          <tr><td>Modelo aquí</td><td>fuerza: <b>−k|v|v</b></td><td>empírico: <b>K·t²·cos α</b></td></tr>
+        </table>
+        <p class="note">El drift es real: las tablas de tiro de artillería incluyen correcciones por drift.
+        En fusiles de precisión se conoce como <i>spin drift</i>; en proyectiles estabilizados por aletas
+        (sin giro) es mucho menor.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GLOSARIO -->
+  <section class="card" id="s7">
+    <h2><span class="num">7</span>Glosario rápido</h2>
+    <div class="grid2">
+      <div class="prose">
+        <p><b>Yaw:</b> ángulo entre el eje del proyectil y la tangente a la trayectoria.</p>
+        <p><b>Yaw de reposo:</b> yaw de equilibrio que resulta de la precesión giroscópica; genera una fuerza
+        lateral casi constante.</p>
+        <p><b>Estriado:</b> rayado helicoidal del ánima; fija el giro y su sentido.</p>
+        <p><b>Plano de tiro:</b> plano vertical que contiene la velocidad inicial y la vertical.</p>
+      </div>
+      <div class="prose">
+        <p><b>Drift:</b> desviación lateral sistemática respecto del plano de tiro, no debida al viento.</p>
+        <p><b>Ángulo de mira α:</b> elevación instantánea de la posición; aquí <b>α = atan(z/s)</b>.</p>
+        <p><b>Azimut δ:</b> dirección de tiro en el plano horizontal. No es drift: es apuntar.</p>
+        <p><b>K:</b> constante empírica del drift (unidades de aceleración, m/s²).</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="footer">
+  Documento didáctico del proyecto <b>CannonBullet</b>. Trayectoria calculada con el mismo modelo
+  (v₀ = 740 m/s, θ₀ = 45°, z₀ = 20 m, c<sub>d</sub> = 0,65, ρ = 1,225 kg/m³, d = 104,82 mm,
+  m = 16,556 kg, g = 9,8 m/s²). Drift empírico según Chand &amp; Panda (2007).
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ------------------------------------------------------------------ */
+  /* 1. Modelo físico: vuelo nominal en el plano de tiro (s, z)          */
+  /* ------------------------------------------------------------------ */
+  const P = { v0: 740, theta0: Math.PI / 4, g: 9.8, z0: 20,
+              cd: 0.65, rho: 1.225, d: 0.10482, m: 16.556 };
+  const kDrag = P.cd * P.rho * Math.PI * P.d * P.d / (8 * P.m);
+
+  function simulate() {
+    const dt = 0.02;
+    let s = 0, z = P.z0;
+    let u = P.v0 * Math.cos(P.theta0);
+    let w = P.v0 * Math.sin(P.theta0);
+    let t = 0;
+    const out = [{ t, s, z, u, w, V: Math.hypot(u, w) }];
+    let guard = 0;
+    while (z >= 0 && guard < 20000) {
+      const f = (st) => {
+        const V = Math.hypot(st[2], st[3]);
+        return [st[2], st[3], -kDrag * V * st[2], -kDrag * V * st[3] - P.g];
+      };
+      const st = [s, z, u, w];
+      const k1 = f(st);
+      const k2 = f(st.map((v, i) => v + 0.5 * dt * k1[i]));
+      const k3 = f(st.map((v, i) => v + 0.5 * dt * k2[i]));
+      const k4 = f(st.map((v, i) => v + dt * k3[i]));
+      const ns = st.map((v, i) => v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+      s = ns[0]; z = ns[1]; u = ns[2]; w = ns[3];
+      t += dt; guard++;
+      out.push({ t, s, z, u, w, V: Math.hypot(u, w) });
+    }
+    return out;
+  }
+
+  const traj = simulate();
+  const TMAX = traj[traj.length - 1].t;
+  const RANGE = traj[traj.length - 1].s;
+  const HMAX = traj.reduce((m, p) => Math.max(m, p.z), 0);
+  const STEP = Math.max(1, Math.floor(traj.length / 420));
+  const disp = traj.filter((_, i) => i % STEP === 0 || i === traj.length - 1);
+
+  const state = {
+    twistRight: true,
+    twistRate: 18,
+    yawDeg: 0.6,
+    deltaDeg: 0,
+    K: 0.65,
+    t: 35,
+    playing: false,
+    viewAz: 35
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 2. Utilidades                                                       */
+  /* ------------------------------------------------------------------ */
+  const $ = (q) => document.querySelector(q);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const fmt = (v, n = 0) => v.toLocaleString('es-ES',
+    { minimumFractionDigits: n, maximumFractionDigits: n });
+  const sign = () => (state.twistRight ? 1 : -1);
+
+  const driftAt = (p, K, sg) => {
+    const alpha = Math.atan2(p.z, Math.max(p.s, 1e-9));
+    return sg * K * p.t * p.t * Math.cos(alpha);
+  };
+
+  const end = traj[traj.length - 1];
+  const cosEnd = Math.cos(Math.atan2(end.z, end.s));
+  const kEff = 1406.54 / (end.t * end.t * cosEnd);
+  const dImpactK = (K) => driftAt(end, K, 1);
+
+  function sampleAt(t) {
+    const i = clamp(Math.round(t / 0.02), 0, traj.length - 1);
+    return traj[i];
+  }
+
+  function deltaRad() { return state.deltaDeg * Math.PI / 180; }
+  function planeDir() { const d = deltaRad(); return [Math.cos(d), Math.sin(d)]; }
+  function planeNormal() { const d = deltaRad(); return [-Math.sin(d), Math.cos(d)]; }
+
+  function series() {
+    const [ex, ey] = planeDir();
+    const [nx, ny] = planeNormal();
+    const sg = sign();
+    return disp.map((p) => {
+      const D = driftAt(p, state.K, sg);
+      const gx = p.s * ex, gy = p.s * ey;
+      return { t: p.t, s: p.s, z: p.z, D, gx, gy, dx: gx + D * nx, dy: gy + D * ny };
+    });
+  }
+
+  function pathOf(points, fx, fy) {
+    return points.map((p, i) =>
+      (i ? 'L' : 'M') + fx(p).toFixed(1) + ' ' + fy(p).toFixed(1)).join(' ');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 3. Panel 1: giro                                                   */
+  /* ------------------------------------------------------------------ */
+  function renderSpin() {
+    const pitch = state.twistRate * P.d;
+    const rpm = 60 * P.v0 / pitch;
+    const cw = state.twistRight;
+    const cx = 150, cy = 150, r = 120;
+    let grooves = '';
+    for (let i = 0; i < 12; i++) {
+      const a = i * Math.PI / 6;
+      grooves += `<line x1="${(cx + 93 * Math.cos(a)).toFixed(1)}" y1="${(cy + 93 * Math.sin(a)).toFixed(1)}"
+        x2="${(cx + 116 * Math.cos(a)).toFixed(1)}" y2="${(cy + 116 * Math.sin(a)).toFixed(1)}"
+        stroke="#94a3b8" stroke-width="3" stroke-linecap="round"/>`;
+    }
+    const a1 = -0.35, a2 = 4.35;
+    const p1 = [cx + r * Math.cos(a1), cy + r * Math.sin(a1)];
+    const p2 = [cx + r * Math.cos(a2), cy + r * Math.sin(a2)];
+    const sweep = cw ? 1 : 0;
+    const arc = `M ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} A ${r} ${r} 0 1 ${sweep} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+
+    $('#spinViz').innerHTML = `
+      <circle cx="150" cy="150" r="122" fill="#f8fafc" stroke="#0f172a" stroke-width="4"/>
+      <circle cx="150" cy="150" r="84" fill="#e2e8f0" stroke="#0f172a" stroke-width="3"/>
+      ${grooves}
+      <path d="${arc}" fill="none" stroke="#0e7490" stroke-width="4" marker-end="url(#arrCyan)"/>
+      <g id="spinRotor">
+        <line x1="150" y1="150" x2="150" y2="76" stroke="#0f172a" stroke-width="7" stroke-linecap="round"/>
+        <circle cx="150" cy="76" r="11" fill="#b45309" stroke="#0f172a" stroke-width="2"/>
+        <line x1="150" y1="150" x2="150" y2="224" stroke="#cbd5e1" stroke-width="3"/>
+      </g>
+      <circle cx="150" cy="150" r="6" fill="#0f172a"/>
+      <text x="150" y="26" text-anchor="middle" font-size="13" fill="#5b6779">visto desde atrás</text>
+      <text x="150" y="288" text-anchor="middle" font-size="13" fill="#0f172a" font-weight="700">
+        ${cw ? 'giro horario → drift a la derecha' : 'giro antihorario → drift a la izquierda'}</text>`;
+
+    const rotor = $('#spinRotor');
+    rotor.classList.toggle('rev', !cw);
+    rotor.style.animationDuration = (1.15 * 18 / state.twistRate).toFixed(2) + 's';
+
+    $('#rpmRead').textContent = fmt(Math.round(rpm / 100) * 100) + ' rpm';
+    $('#pitchRead').textContent = fmt(pitch, 2) + ' m';
+    $('#senseRead').textContent = cw ? 'horario' : 'antihorario';
+    $('#rateVal').textContent = state.twistRate;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 4. Panel 2: yaw y vectores                                          */
+  /* ------------------------------------------------------------------ */
+  function renderZoom() {
+    const W = 720, H = 340, ox = 300, oy = 165;
+    const yaw = state.yawDeg * Math.PI / 180;
+    const yawDisp = yaw * 8;
+    const L = 250;
+    const vx = ox + L, vy = oy;
+    const ax = ox + L * Math.cos(yawDisp), ay = oy + L * Math.sin(yawDisp);
+    const sg = sign();
+    const sideLen = clamp(26 + 3800 * Math.tan(yaw), 20, 118);
+    const sy = oy + sg * sideLen;
+    const cone = 175;
+    const c1x = ox + cone * Math.cos(yawDisp), c1y = oy + cone * Math.sin(yawDisp);
+    const c2x = ox + cone * Math.cos(-yawDisp), c2y = oy + cone * Math.sin(-yawDisp);
+    const arcR = 84;
+    const arc = `M ${ox + arcR} ${oy} A ${arcR} ${arcR} 0 0 ${yawDisp >= 0 ? 1 : 0}
+      ${(ox + arcR * Math.cos(yawDisp)).toFixed(1)} ${(oy + arcR * Math.sin(yawDisp)).toFixed(1)}`;
+    const arcMid = yawDisp / 2;
+    const lx = ox + (arcR + 10) * Math.cos(arcMid);
+    const ly = oy + (arcR + 10) * Math.sin(arcMid) + 14;
+    const st = sampleAt(state.t);
+
+    $('#zoomViz').innerHTML = `
+      <rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="#f8fafc"/>
+      <line x1="${ox}" y1="34" x2="${ox}" y2="300" stroke="#e2e8f0" stroke-width="1"/>
+      <line x1="34" y1="${oy}" x2="700" y2="${oy}" stroke="#e2e8f0" stroke-width="1"/>
+
+      <line x1="${ox}" y1="${oy}" x2="${c1x.toFixed(1)}" y2="${c1y.toFixed(1)}"
+        stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <line x1="${ox}" y1="${oy}" x2="${c2x.toFixed(1)}" y2="${c2y.toFixed(1)}"
+        stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="5 5"/>
+      <path d="${arc}" fill="none" stroke="#6d28d9" stroke-width="2"/>
+      <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" font-size="14" fill="#6d28d9">yaw</text>
+
+      <line x1="${ox}" y1="${oy}" x2="${vx}" y2="${vy}" stroke="#2563eb" stroke-width="4"
+        marker-end="url(#arrBlue)"/>
+      <text x="${vx + 10}" y="${vy - 8}" font-size="16" font-weight="700" fill="#2563eb">v</text>
+      <text x="${vx + 10}" y="${vy + 10}" font-size="12" fill="#2563eb">tangente</text>
+
+      <line x1="${ox}" y1="${oy}" x2="${ax.toFixed(1)}" y2="${ay.toFixed(1)}"
+        stroke="#6d28d9" stroke-width="3" marker-end="url(#arrPurple)"/>
+      <text x="${ax.toFixed(1)}" y="${(ay + 26).toFixed(1)}" text-anchor="middle" font-size="14"
+        fill="#6d28d9">eje (yaw)</text>
+
+      <line x1="${ox}" y1="${oy}" x2="${ox - 230}" y2="${oy}" stroke="#dc2626" stroke-width="4"
+        marker-end="url(#arrRed)"/>
+      <text x="${ox - 226}" y="${oy - 12}" font-size="14" fill="#dc2626">arrastre ∝ V²</text>
+
+      <line x1="${ox}" y1="${oy}" x2="${ox}" y2="${sy.toFixed(1)}" stroke="#047857"
+        stroke-width="4" marker-end="url(#arrGreen)"/>
+      <text x="${ox - 10}" y="${(sy + (sg > 0 ? 5 : -12)).toFixed(1)}" text-anchor="end"
+        font-size="14" fill="#047857">fuerza lateral</text>
+
+      <line x1="695" y1="${sg > 0 ? 255 : 305}" x2="695" y2="${sg > 0 ? 305 : 255}"
+        stroke="#5b6779" stroke-width="2" marker-end="url(#arrGray)" stroke-dasharray="4 4"/>
+      <text x="685" y="247" text-anchor="end" font-size="13" fill="#5b6779">
+        drift: ${state.twistRight ? 'derecha' : 'izquierda'} del tirador</text>
+
+      <text x="${W - 16}" y="${H - 14}" text-anchor="end" font-size="12" fill="#94a3b8">
+        yaw ×8 · |v| = ${fmt(st.V, 1)} m/s · vectores no a escala</text>`;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 5. Panel 3: vista superior                                          */
+  /* ------------------------------------------------------------------ */
+  function renderTop() {
+    const S = series();
+    const W = 760, H = 540, ml = 74, mr = 32, mt = 26, mb = 66;
+    let xmin = 0, xmax = 1, ymin = 0, ymax = 1;
+    for (const p of S) {
+      xmin = Math.min(xmin, p.gx, p.dx); xmax = Math.max(xmax, p.gx, p.dx);
+      ymin = Math.min(ymin, p.gy, p.dy); ymax = Math.max(ymax, p.gy, p.dy);
+    }
+    const padX = (xmax - xmin) * 0.06 + 80;
+    const padY = (ymax - ymin) * 0.06 + 80;
+    xmin -= padX; xmax += padX; ymin -= padY; ymax += padY;
+
+    const avW = W - ml - mr, avH = H - mt - mb;
+    const scx = avW / (ymax - ymin);   // eje horizontal: y
+    const scy = avH / (xmax - xmin);   // eje vertical: x
+    const sx = (y) => ml + (y - ymin) * scx;
+    const sy = (x) => H - mb - (x - xmin) * scy;
+
+    const geo = pathOf(S, (p) => sx(p.gy), (p) => sy(p.gx));
+    const drf = pathOf(S, (p) => sx(p.dy), (p) => sy(p.dx));
+
+    const step = niceStep(Math.max(xmax - xmin, ymax - ymin) / 6);
+    let grid = '';
+    const kmLabel = (v) => {
+      const km = v / 1000;
+      return fmt(Math.abs(km) < 0.5 ? 0 : km, 0);
+    };
+    for (let v = Math.ceil(xmin / step) * step; v <= xmax; v += step) {
+      grid += `<line x1="${ml}" y1="${sy(v).toFixed(1)}" x2="${W - mr}" y2="${sy(v).toFixed(1)}"
+        stroke="#eef2f7" stroke-width="1"/>`;
+      grid += `<text x="${ml - 10}" y="${(sy(v) + 4).toFixed(1)}" text-anchor="end"
+        font-size="11.5" fill="#94a3b8">${kmLabel(v)}</text>`;
+    }
+    for (let v = Math.ceil(ymin / step) * step; v <= ymax; v += step) {
+      grid += `<line x1="${sx(v).toFixed(1)}" y1="${mt}" x2="${sx(v).toFixed(1)}" y2="${H - mb}"
+        stroke="#eef2f7" stroke-width="1"/>`;
+      grid += `<text x="${sx(v).toFixed(1)}" y="${H - mb + 18}" text-anchor="middle"
+        font-size="11.5" fill="#94a3b8">${kmLabel(v)}</text>`;
+    }
+
+    const cur = sampleAt(state.t);
+    const [nx, ny] = planeNormal();
+    const sg = sign();
+    const Dcur = driftAt(cur, state.K, sg);
+    const [ex, ey] = planeDir();
+    const gx = cur.s * ex, gy = cur.s * ey;
+    const dx = gx + Dcur * nx, dy = gy + Dcur * ny;
+
+    const legendY = mt + 6;
+    $('#topViz').innerHTML = `
+      <rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="#ffffff"/>
+      ${grid}
+      <line x1="${ml}" y1="${H - mb}" x2="${ml}" y2="${mt}" stroke="#cbd5e1" stroke-width="1.5"
+        marker-end="url(#arrGray)"/>
+      <line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="#cbd5e1" stroke-width="1.5"
+        marker-end="url(#arrGray)"/>
+      <text x="${ml - 12}" y="${mt - 6}" text-anchor="end" font-size="12" fill="#5b6779">x: alcance [km]</text>
+      <text x="${W - mr}" y="${H - mb + 38}" text-anchor="end" font-size="12" fill="#5b6779">y: lateral [km]</text>
+
+      <path d="${geo}" fill="none" stroke="#2563eb" stroke-width="2.6" stroke-dasharray="7 5"/>
+      <path d="${drf}" fill="none" stroke="#b45309" stroke-width="2.6"/>
+
+      <circle cx="${sx(gy).toFixed(1)}" cy="${sy(gx).toFixed(1)}" r="6" fill="#fff"
+        stroke="#2563eb" stroke-width="3"/>
+      <circle cx="${sx(dy).toFixed(1)}" cy="${sy(dx).toFixed(1)}" r="7" fill="#b45309"
+        stroke="#fff" stroke-width="2"/>
+
+      ${Math.abs(Dcur) > 1 ? `
+        <line x1="${sx(gy).toFixed(1)}" y1="${sy(gx).toFixed(1)}"
+          x2="${sx(dy).toFixed(1)}" y2="${sy(dx).toFixed(1)}"
+          stroke="#047857" stroke-width="3" marker-end="url(#arrGreen)"/>` : ''}
+
+      <text x="120" y="${legendY + 6}" font-size="13" fill="#2563eb">- - - solo δ (geométrico)</text>
+      <text x="340" y="${legendY + 6}" font-size="13" fill="#b45309">—— con drift empírico</text>
+      <text x="120" y="${legendY + 28}" font-size="12.5" fill="#5b6779">
+        δ = ${fmt(state.deltaDeg, 0)}° · ${state.twistRight ? 'estriado a derechas' : 'a izquierdas'}
+        · K = ${fmt(state.K, 2)} m/s²</text>
+      <text x="${ml + 6}" y="${H - 14}" font-size="11.5" fill="#94a3b8">
+        escalas x/y independientes (el drift se exagera visualmente)</text>`;
+  }
+
+  function niceStep(raw) {
+    const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+    const n = raw / p;
+    const f = n <= 1.4 ? 1 : n <= 3.2 ? 2 : n <= 7 ? 5 : 10;
+    return f * p;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 6. Panel 4: vista lateral                                           */
+  /* ------------------------------------------------------------------ */
+  function renderSide() {
+    const W = 760, H = 360, ml = 74, mr = 28, mt = 24, mb = 54;
+    const scx = (W - ml - mr) / (RANGE * 1.03);
+    const scz = (H - mt - mb) / (HMAX * 1.10);
+    const sx = (s) => ml + s * scx;
+    const sy = (z) => H - mb - z * scz;
+    const path = pathOf(disp, (p) => sx(p.s), (p) => sy(p.z));
+
+    const cur = sampleAt(state.t);
+    const cx = sx(cur.s), cy = sy(cur.z);
+    const V = Math.max(cur.V, 1e-6);
+    const ux = cur.u / V, uz = cur.w / V;
+    const vLen = 92;
+    const dLen = clamp(26 + 90 * cur.V / P.v0, 26, 92);
+
+    let ticks = '';
+    for (let x = 0; x <= RANGE; x += 2000) {
+      ticks += `<line x1="${sx(x).toFixed(1)}" y1="${H - mb}" x2="${sx(x).toFixed(1)}" y2="${mt}"
+        stroke="#eef2f7"/>`;
+      ticks += `<text x="${sx(x).toFixed(1)}" y="${H - mb + 18}" text-anchor="middle"
+        font-size="11.5" fill="#94a3b8">${fmt(x / 1000, 0)}</text>`;
+    }
+    for (let z = 0; z <= HMAX; z += 1000) {
+      ticks += `<line x1="${ml}" y1="${sy(z).toFixed(1)}" x2="${W - mr}" y2="${sy(z).toFixed(1)}"
+        stroke="#eef2f7"/>`;
+      ticks += `<text x="${ml - 10}" y="${(sy(z) + 4).toFixed(1)}" text-anchor="end"
+        font-size="11.5" fill="#94a3b8">${fmt(z / 1000, 0)}</text>`;
+    }
+
+    $('#sideViz').innerHTML = `
+      <rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="#ffffff"/>
+      ${ticks}
+      <line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="#cbd5e1"
+        marker-end="url(#arrGray)"/>
+      <line x1="${ml}" y1="${H - mb}" x2="${ml}" y2="${mt}" stroke="#cbd5e1"
+        marker-end="url(#arrGray)"/>
+      <text x="${W - mr}" y="${H - mb + 38}" text-anchor="end" font-size="12"
+        fill="#5b6779">s: alcance en el plano [km]</text>
+      <text x="${ml - 12}" y="${mt - 6}" text-anchor="end" font-size="12" fill="#5b6779">z [km]</text>
+
+      <path d="${path}" fill="none" stroke="#0f172a" stroke-width="2.6"/>
+
+      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="6.5" fill="#fff"
+        stroke="#0f172a" stroke-width="3"/>
+
+      <line x1="${cx}" y1="${cy}" x2="${(cx + ux * vLen).toFixed(1)}"
+        y2="${(cy - uz * vLen).toFixed(1)}" stroke="#2563eb" stroke-width="4"
+        marker-end="url(#arrBlue)"/>
+      <text x="${(cx + ux * vLen + 6).toFixed(1)}" y="${(cy - uz * vLen - 6).toFixed(1)}"
+        font-size="13" font-weight="700" fill="#2563eb">v</text>
+
+      <line x1="${cx}" y1="${cy}" x2="${(cx - ux * dLen).toFixed(1)}"
+        y2="${(cy + uz * dLen).toFixed(1)}" stroke="#dc2626" stroke-width="4"
+        marker-end="url(#arrRed)"/>
+      <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy + 46}" stroke="#64748b"
+        stroke-width="4" marker-end="url(#arrGray)"/>
+      <text x="${(cx + 10).toFixed(1)}" y="${(cy + 52).toFixed(1)}" font-size="12"
+        fill="#64748b">g</text>
+      <text x="${(cx - ux * dLen - 6).toFixed(1)}" y="${(cy + uz * dLen + 16).toFixed(1)}"
+        text-anchor="end" font-size="12" fill="#dc2626">arrastre</text>
+
+      <text x="${ml + 10}" y="${mt + 14}" font-size="12.5" fill="#94a3b8">
+        t = ${fmt(cur.t, 1)} s · |v| = ${fmt(cur.V, 1)} m/s</text>`;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 7. Panel 5: vista 3D                                                */
+  /* ------------------------------------------------------------------ */
+  function renderIso() {
+    const S = series();
+    const W = 760, H = 540, m = 46;
+    const a = state.viewAz * Math.PI / 180;
+    const raw = (x, y, z) => {
+      const X = x * Math.cos(a) - y * Math.sin(a);
+      const Y = x * Math.sin(a) + y * Math.cos(a);
+      return [Y, -z - 0.42 * X];
+    };
+    let xmin = Infinity, xmax = -Infinity, ymin = Infinity, ymax = -Infinity;
+    const consider = (x, y, z) => {
+      const [u, v] = raw(x, y, z);
+      xmin = Math.min(xmin, u); xmax = Math.max(xmax, u);
+      ymin = Math.min(ymin, v); ymax = Math.max(ymax, v);
+    };
+    consider(0, 0, 0); consider(RANGE, 0, 0); consider(0, 0, HMAX);
+    for (const p of S) { consider(p.gx, p.gy, p.z); consider(p.dx, p.dy, p.z); }
+    const sc = Math.min((W - 2 * m) / (xmax - xmin), (H - 2 * m) / (ymax - ymin));
+    const ox = m + ((W - 2 * m) - (xmax - xmin) * sc) / 2 - xmin * sc;
+    const oy = m + ((H - 2 * m) - (ymax - ymin) * sc) / 2 - ymin * sc;
+    const pr = (x, y, z) => {
+      const [u, v] = raw(x, y, z);
+      return [ox + u * sc, oy + v * sc];
+    };
+
+    const geo = pathOf(S, (p) => pr(p.gx, p.gy, p.z)[0], (p) => pr(p.gx, p.gy, p.z)[1]);
+    const drf = pathOf(S, (p) => pr(p.dx, p.dy, p.z)[0], (p) => pr(p.dx, p.dy, p.z)[1]);
+
+    let grid = '';
+    const gx0 = 0, gx1 = RANGE, gy0 = Math.min(-500, ...S.map((p) => p.dy));
+    const gy1 = Math.max(500, ...S.map((p) => p.dy));
+    for (let x = 0; x <= RANGE; x += 2000) {
+      const A = pr(x, gy0, 0), B = pr(x, gy1, 0);
+      grid += `<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}"
+        x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="#eef2f7"/>`;
+    }
+    for (let y = Math.ceil(gy0 / 2000) * 2000; y <= gy1; y += 2000) {
+      const A = pr(0, y, 0), B = pr(RANGE, y, 0);
+      grid += `<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}"
+        x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="#eef2f7"/>`;
+    }
+
+    const O = pr(0, 0, 0);
+    const Xt = pr(RANGE * 0.30, 0, 0);
+    const Yt = pr(0, Math.max(1200, RANGE * 0.25), 0);
+    const Zt = pr(0, 0, HMAX * 1.05);
+    const Xl = pr(RANGE * 0.20, 0, 0);
+    const Yl = pr(0, Math.max(900, RANGE * 0.20), 0);
+    const Zl = pr(0, 0, HMAX * 0.70);
+
+    const cur = sampleAt(state.t);
+    const [nx, ny] = planeNormal();
+    const sg = sign();
+    const Dcur = driftAt(cur, state.K, sg);
+    const [ex, ey] = planeDir();
+    const gx = cur.s * ex, gy = cur.s * ey;
+    const dx = gx + Dcur * nx, dy = gy + Dcur * ny;
+    const Pg = pr(gx, gy, cur.z), Pd = pr(dx, dy, cur.z);
+
+    $('#isoViz').innerHTML = `
+      <rect x="0" y="0" width="${W}" height="${H}" rx="14" fill="#ffffff"/>
+      ${grid}
+      <line x1="${O[0]}" y1="${O[1]}" x2="${Xt[0]}" y2="${Xt[1]}" stroke="#94a3b8"
+        stroke-width="2" marker-end="url(#arrGray)"/>
+      <line x1="${O[0]}" y1="${O[1]}" x2="${Yt[0]}" y2="${Yt[1]}" stroke="#94a3b8"
+        stroke-width="2" marker-end="url(#arrGray)"/>
+      <line x1="${O[0]}" y1="${O[1]}" x2="${Zt[0]}" y2="${Zt[1]}" stroke="#94a3b8"
+        stroke-width="2" marker-end="url(#arrGray)"/>
+      <text x="${Xl[0] + 6}" y="${Xl[1] - 6}" font-size="12" fill="#5b6779">x (alcance)</text>
+      <text x="${Yl[0] + 6}" y="${Yl[1] + 12}" font-size="12" fill="#5b6779">y (lateral)</text>
+      <text x="${Zl[0] - 6}" y="${Zl[1]}" text-anchor="end" font-size="12" fill="#5b6779">z (altura)</text>
+
+      <path d="${geo}" fill="none" stroke="#2563eb" stroke-width="2.4" stroke-dasharray="7 5"/>
+      <path d="${drf}" fill="none" stroke="#b45309" stroke-width="2.6"/>
+
+      <circle cx="${Pg[0].toFixed(1)}" cy="${Pg[1].toFixed(1)}" r="6" fill="#fff"
+        stroke="#2563eb" stroke-width="3"/>
+      <circle cx="${Pd[0].toFixed(1)}" cy="${Pd[1].toFixed(1)}" r="7" fill="#b45309"
+        stroke="#fff" stroke-width="2"/>
+      ${Math.abs(Dcur) > 1 ? `
+        <line x1="${Pg[0].toFixed(1)}" y1="${Pg[1].toFixed(1)}"
+          x2="${Pd[0].toFixed(1)}" y2="${Pd[1].toFixed(1)}"
+          stroke="#047857" stroke-width="3" marker-end="url(#arrGreen)"/>` : ''}
+
+      <text x="${W - 24}" y="${H - 20}" text-anchor="end" font-size="12" fill="#94a3b8">
+        vista desde azimut de cámara = ${fmt(state.viewAz, 0)}°</text>`;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 8. Gráfica drift(t) y lecturas                                      */
+  /* ------------------------------------------------------------------ */
+  function renderChart() {
+    const W = 760, H = 220, ml = 62, mr = 24, mt = 18, mb = 44;
+    const sg = sign();
+    const vals = disp.map((p) => Math.abs(driftAt(p, state.K, sg)));
+    const ymax = Math.max(...vals, 1);
+    const sx = (t) => ml + (t / TMAX) * (W - ml - mr);
+    const sy = (d) => H - mb - (d / ymax) * (H - mt - mb);
+    const path = pathOf(disp, (p) => sx(p.t), (p) => sy(Math.abs(driftAt(p, state.K, sg))));
+
+    const cur = sampleAt(state.t);
+    const Dc = Math.abs(driftAt(cur, state.K, sg));
+    const cx = sx(cur.t), cy = sy(Dc);
+
+    let ticks = '';
+    for (let t = 0; t <= TMAX; t += 10) {
+      ticks += `<line x1="${sx(t).toFixed(1)}" y1="${mt}" x2="${sx(t).toFixed(1)}" y2="${H - mb}"
+        stroke="#eef2f7"/>`;
+      ticks += `<text x="${sx(t).toFixed(1)}" y="${H - mb + 18}" text-anchor="middle"
+        font-size="11" fill="#94a3b8">${fmt(t, 0)}</text>`;
+    }
+
+    $('#driftChart').innerHTML = `
+      <rect x="0" y="0" width="${W}" height="${H}" rx="12" fill="#ffffff"/>
+      ${ticks}
+      <line x1="${ml}" y1="${H - mb}" x2="${W - mr}" y2="${H - mb}" stroke="#cbd5e1"/>
+      <line x1="${ml}" y1="${H - mb}" x2="${ml}" y2="${mt}" stroke="#cbd5e1"/>
+      <text x="${W - mr}" y="${H - 8}" text-anchor="end" font-size="11.5" fill="#5b6779">t [s]</text>
+      <text x="${ml - 8}" y="${mt + 4}" text-anchor="end" font-size="11.5" fill="#5b6779">|D| [m]</text>
+      <path d="${path}" fill="none" stroke="#b45309" stroke-width="2.6"/>
+      <line x1="${cx.toFixed(1)}" y1="${mt}" x2="${cx.toFixed(1)}" y2="${H - mb}"
+        stroke="#cbd5e1" stroke-dasharray="4 4"/>
+      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5.5" fill="#b45309"/>
+      <text x="${(cx + 8).toFixed(1)}" y="${(cy - 8).toFixed(1)}" font-size="12" fill="#b45309">
+        ${fmt(Dc, 0)} m</text>`;
+  }
+
+  function renderReadouts() {
+    const cur = sampleAt(state.t);
+    const sg = sign();
+    const [ex, ey] = planeDir();
+    const [nx, ny] = planeNormal();
+    const D = driftAt(cur, state.K, sg);
+    const gx = cur.s * ex, gy = cur.s * ey;
+    const x = gx + D * nx, y = gy + D * ny;
+    const dragNow = kDrag * cur.V * cur.V;
+    const sideNow = 2 * state.K;
+
+    $('#sNow').textContent = fmt(cur.s, 0) + ' m';
+    $('#zNow').textContent = fmt(cur.z, 0) + ' m';
+    $('#dNow').textContent = fmt(D, 0) + ' m';
+    $('#xNow').textContent = fmt(x, 0) + ' m';
+    $('#yNow').textContent = fmt(y, 0) + ' m';
+    $('#dEnd').textContent = fmt(Math.abs(dImpactK(state.K)), 0) + ' m';
+
+    $('#sideAcc').textContent = fmt(sideNow, 2) + ' m/s²';
+    $('#dragNow').textContent = fmt(dragNow, 1) + ' m/s²';
+    $('#ratioNow').textContent = fmt(100 * sideNow / Math.max(dragNow, 1e-6), 1) + ' %';
+    $('#vNow').textContent = fmt(cur.V, 1) + ' m/s';
+
+    $('#tVal').textContent = fmt(cur.t, 1) + ' s';
+    $('#k065').textContent = fmt(dImpactK(0.65), 0) + ' m';
+    $('#keff').textContent = '≈ ' + fmt(kEff, 2);
+    $('#kVal').textContent = fmt(state.K, 2);
+    $('#deltaVal').textContent = fmt(state.deltaDeg, 0) + '°';
+
+    $('#rangeStat').textContent = fmt(RANGE, 0) + ' m';
+    $('#hmaxStat').textContent = fmt(HMAX, 0) + ' m';
+    $('#tmaxStat').textContent = fmt(TMAX, 2) + ' s';
+
+    const slider = $('#time');
+    if (document.activeElement !== slider) slider.value = String(state.t);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 9. Render global                                                    */
+  /* ------------------------------------------------------------------ */
+  function renderAll(includeSpin) {
+    if (includeSpin) renderSpin();
+    renderZoom();
+    renderTop();
+    renderSide();
+    renderIso();
+    renderChart();
+    renderReadouts();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 10. Controles                                                       */
+  /* ------------------------------------------------------------------ */
+  const timeSlider = $('#time');
+  timeSlider.max = TMAX.toFixed(1);
+
+  $('#twistSeg').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    state.twistRight = b.dataset.dir === 'right';
+    [...$('#twistSeg').children].forEach((x) => x.classList.toggle('on', x === b));
+    renderSpin(); renderZoom(); renderTop(); renderIso(); renderChart(); renderReadouts();
+  });
+
+  $('#rate').addEventListener('input', (e) => {
+    state.twistRate = Number(e.target.value);
+    renderSpin(); renderReadouts();
+  });
+
+  $('#yaw').addEventListener('input', (e) => {
+    state.yawDeg = Number(e.target.value);
+    $('#yawVal').textContent = fmt(state.yawDeg, 2) + '°';
+    renderZoom(); renderReadouts();
+  });
+
+  timeSlider.addEventListener('input', (e) => {
+    state.t = clamp(Number(e.target.value), 0, TMAX);
+    state.playing = false;
+    setPlayLabel();
+    renderTop(); renderSide(); renderIso(); renderChart(); renderReadouts();
+  });
+
+  $('#delta').addEventListener('input', (e) => {
+    state.deltaDeg = Number(e.target.value);
+    $('#deltaVal').textContent = fmt(state.deltaDeg, 0) + '°';
+    renderTop(); renderIso(); renderReadouts();
+  });
+
+  $('#k').addEventListener('input', (e) => {
+    state.K = Number(e.target.value);
+    $('#kVal').textContent = fmt(state.K, 2);
+    renderTop(); renderIso(); renderChart(); renderReadouts();
+  });
+
+  $('#view').addEventListener('input', (e) => {
+    state.viewAz = Number(e.target.value);
+    $('#viewVal').textContent = fmt(state.viewAz, 0) + '°';
+    renderIso();
+  });
+
+  function setPlayLabel() {
+    $('#play').textContent = state.playing ? '⏸ Pausar' : '▶ Reproducir';
+  }
+
+  $('#play').addEventListener('click', () => {
+    if (!state.playing && state.t >= TMAX - 1e-6) state.t = 0;
+    state.playing = !state.playing;
+    setPlayLabel();
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* 11. Bucle de animación                                              */
+  /* ------------------------------------------------------------------ */
+  let last = performance.now();
+  let lastRender = 0;
+  function loop(now) {
+    const dt = (now - last) / 1000;
+    last = now;
+    if (state.playing) {
+      state.t += dt * 11;
+      if (state.t > TMAX) state.t = 0;
+      if (now - lastRender > 42) {
+        lastRender = now;
+        renderTop(); renderSide(); renderIso(); renderChart(); renderReadouts();
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* 12. Arranque                                                        */
+  /* ------------------------------------------------------------------ */
+  renderSpin();
+  renderZoom();
+  renderTop();
+  renderSide();
+  renderIso();
+  renderChart();
+  renderReadouts();
+  $('#yawVal').textContent = fmt(state.yawDeg, 2) + '°';
+  $('#rateVal').textContent = state.twistRate;
+  $('#kVal').textContent = fmt(state.K, 2);
+  $('#deltaVal').textContent = fmt(state.deltaDeg, 0) + '°';
+  $('#viewVal').textContent = fmt(state.viewAz, 0) + '°';
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
