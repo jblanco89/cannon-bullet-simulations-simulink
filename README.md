@@ -174,6 +174,9 @@ recorrido_cannon(Delta0=30)      % cambia el azimut del módulo 4
 
 Cada artículo tiene su `.mlx` editable junto al PDF.
 
+El documento interactivo está publicado como sitio web:
+<https://jblanco89.github.io/cannon-bullet-simulations-simulink/>.
+
 ## Regenerar las animaciones
 
 Los GIF de los README se generan con `docs/make_readme_gifs.m`:

@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CannonBullet — documentación</title>
+<meta name="description" content="Balística de un proyectil de cañón en Simulink: cuatro modelos, papers, documento interactivo sobre la deriva giroscópica y material docente.">
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#0f172a; --muted:#5b6779;
+    --line:#dde3ee; --blue:#2563eb; --navy:#0f172a;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.55}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 24px}
+  .hero{background:radial-gradient(1100px 460px at 18% -10%,#1e3a8a 0%,#0f172a 62%,#0b1220 100%);
+    color:#e8eefc;padding:64px 0 52px}
+  .kicker{text-transform:uppercase;letter-spacing:.16em;font-size:12px;
+    color:#93c5fd;margin:0 0 12px}
+  .hero h1{font-size:clamp(34px,6vw,56px);line-height:1.05;margin:0 0 14px;font-weight:700}
+  .lede{max-width:780px;color:#c7d2fe;font-size:18px;margin:0 0 22px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 28px}
+  .chip{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);
+    padding:5px 11px;border-radius:999px;font-size:12.5px;color:#dbeafe}
+  .cta{display:inline-block;background:#fff;color:#0f172a;text-decoration:none;
+    font-weight:600;padding:12px 18px;border-radius:10px}
+  .cta:hover{background:#dbeafe}
+  main{padding:56px 0 24px}
+  section{margin-bottom:48px}
+  h2{font-size:clamp(22px,3vw,28px);margin:0 0 8px}
+  .sub{color:var(--muted);margin:0 0 20px;max-width:780px}
+  .feature{display:flex;justify-content:space-between;align-items:center;gap:18px;
+    background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);
+    border-radius:14px;padding:22px 24px;text-decoration:none;color:inherit;
+    box-shadow:0 10px 30px rgba(15,23,42,.06)}
+  .feature:hover{box-shadow:0 14px 36px rgba(37,99,235,.16);border-color:#c7d6f8}
+  .feature h3{margin:0 0 6px;font-size:20px}
+  .feature p{margin:0;color:var(--muted)}
+  .arrow{font-size:26px;color:var(--blue);flex:none}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:20px;display:flex;flex-direction:column;gap:6px}
+  .card:hover{border-color:#bcd0f7;box-shadow:0 10px 26px rgba(15,23,42,.08)}
+  .tag{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--blue);
+    text-transform:uppercase}
+  .card h3{margin:2px 0 0;font-size:17px}
+  .card h3 a{color:var(--ink);text-decoration:none}
+  .card h3 a:hover{color:var(--blue)}
+  .card p{margin:0;color:var(--muted);font-size:14.5px}
+  .metric{font-weight:600;color:var(--ink)}
+  .src{margin-top:auto;padding-top:10px;font-size:13px}
+  .src a{color:var(--blue);text-decoration:none}
+  .src a:hover{text-decoration:underline}
+  .links{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+  .links li{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:12px 16px}
+  .links a{color:var(--blue);text-decoration:none;font-weight:600}
+  .links a:hover{text-decoration:underline}
+  .links span{color:var(--muted)}
+  .note{background:#eef2ff;border:1px solid #dbe4ff;border-radius:14px;padding:22px 24px}
+  .note p{margin:0 0 10px}
+  .note p:last-child{margin:0}
+  footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:14px}
+  footer a{color:var(--blue);text-decoration:none}
+  footer a:hover{text-decoration:underline}
+  @media (max-width:560px){
+    .feature{flex-direction:column;align-items:flex-start}
+    .arrow{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="kicker">MATLAB R2024a · Simulink · Balística exterior</p>
+    <h1>CannonBullet</h1>
+    <p class="lede">
+      La trayectoria de un proyectil de cañón contada en cuatro etapas: del tiro ideal en el
+      vacío al vuelo tridimensional con deriva giroscópica. Papers, resultados verificados y
+      material docente, con el modelo de Simulink disponible en el repositorio.
+    </p>
+    <div class="chips">
+      <span class="chip">4 modelos de Simulink</span>
+      <span class="chip">Validados contra la solución analítica</span>
+      <span class="chip">Chand &amp; Panda (2007)</span>
+      <span class="chip">Licencia Apache 2.0</span>
+    </div>
+    <a class="cta" href="drift_estriado_yaw.html">Abrir el documento interactivo →</a>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section>
+    <h2>Documento interactivo</h2>
+    <p class="sub">La pieza que no cabe en un PDF: gráficos y controles que se mueven.</p>
+    <a class="feature" href="drift_estriado_yaw.html">
+      <div>
+        <h3>Por qué se desvía lateralmente un proyectil de artillería</h3>
+        <p>
+          Estriado, ángulo de guiñada y deriva (<em>drift</em>): de dónde sale la fuerza lateral,
+          por qué crece como <em>t</em>², por qué no se ve en la vista lateral y cómo se compara
+          con la ley empírica de Chand &amp; Panda.
+        </p>
+      </div>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  <section>
+    <h2>Artículos</h2>
+    <p class="sub">
+      Un artículo por modelo, en PDF y con su <code>.mlx</code> editable en el repositorio.
+    </p>
+    <div class="grid">
+      <article class="card">
+        <span class="tag">Modelo 1</span>
+        <h3><a href="cannon_bullet_1_paper.pdf">Tiro en el vacío</a></h3>
+        <p>
+          Solo gravedad, cinemática desacoplada. Es el oráculo analítico:
+          <span class="metric">56.14 km</span>, 14.05 km de altura y 107.06 s de vuelo.
+        </p>
+        <p class="src"><a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/cannon_bullet_1_paper.mlx">Fuente .mlx</a></p>
+      </article>
+
+      <article class="card">
+        <span class="tag">Modelo 2</span>
+        <h3><a href="cannon_bullet_2_paper.pdf">Resistencia del aire</a></h3>
+        <p>
+          Arrastre cuadrático <em>−k·|v|·v</em>. El alcance cae un 86 %:
+          <span class="metric">8.02 km</span> y 53.20 s.
+        </p>
+        <p class="src"><a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/cannon_bullet_2_paper.mlx">Fuente .mlx</a></p>
+      </article>
+
+      <article class="card">
+        <span class="tag">Modelo 3</span>
+        <h3><a href="cannon_bullet_3_paper.pdf">Estimación de C<sub>D</sub></a></h3>
+        <p>
+          El problema inverso con Simulink Design Optimization:
+          <span class="metric">C<sub>D</sub> = 0.6512</span> frente al 0.65 de la literatura.
+        </p>
+        <p class="src"><a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/cannon_bullet_3_paper.mlx">Fuente .mlx</a></p>
+      </article>
+
+      <article class="card">
+        <span class="tag">Modelo 4</span>
+        <h3><a href="cannon_bullet_4_paper.pdf">Balística 3D y deriva</a></h3>
+        <p>
+          Estado vectorial, azimut y deriva giroscópica:
+          <span class="metric">1.84 km</span> de desviación lateral.
+        </p>
+        <p class="src"><a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/cannon_bullet_4_paper.mlx">Fuente .mlx</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section>
+    <h2>Documentación técnica y docencia</h2>
+    <ul class="links">
+      <li>
+        <a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/modelo_3d.md">Modelo 3D</a>
+        <span>— convención de ejes, ecuaciones y criterios de validación.</span>
+      </li>
+      <li>
+        <a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/optimizacion_sdo.md">Optimización y SDO</a>
+        <span>— mínimos cuadrados, Gauss-Newton, Levenberg-Marquardt y el motor de estimación.</span>
+      </li>
+      <li>
+        <a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/curso_guia_docente.md">Guía docente</a>
+        <span>— cuatro sesiones de posgrado, objetivos, rúbrica y soluciones.</span>
+      </li>
+      <li>
+        <a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/docs/curso_cuaderno_estudiante.md">Cuaderno del estudiante</a>
+        <span>— ejercicios por práctica y valores de referencia.</span>
+      </li>
+      <li>
+        <a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink">Repositorio</a>
+        <span>— modelos <code>.slx</code>, scripts, resultados y README de cada etapa.</span>
+      </li>
+    </ul>
+  </section>
+
+  <section class="note">
+    <h2>El paper de referencia</h2>
+    <p>
+      El repositorio reproduce y extiende el artículo de K. K. Chand y H. S. Panda,
+      «Mathematical Model to Simulate the Trajectory Elements of an Artillery Projectile Proof
+      Shot», <em>Defence Science Journal</em> 57(1), 139–148 (2007).
+    </p>
+    <p>
+      <a href="Chand%20and%20H.S.%20Panda.pdf">Leer el PDF original</a>
+    </p>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    CannonBullet · Javier Blanco · Licencia
+    <a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/LICENSE">Apache 2.0</a>
+    · Código y papers en
+    <a href="https://github.com/jblanco89/cannon-bullet-simulations-simulink">GitHub</a>
+  </div>
+</footer>
+
+</body>
+</html>
