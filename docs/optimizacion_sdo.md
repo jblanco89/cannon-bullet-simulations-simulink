@@ -238,6 +238,13 @@ Los dos últimos son los del paper; los cuatro primeros se obtienen con
 (`gaussNewton`, `lsqnonlin`, `fmincon`/SDO) es la mejor validación de que el óptimo está bien
 identificado y de que la diferencia de 0.0016 es de naturaleza numérica, no física.
 
+Conviene separar dos niveles. Las filas de `gaussNewton`, LM y `lsqnonlin` son **validación del
+solver** sobre datos sintéticos generados por el propio modelo, así que el residuo nulo es
+esperable por construcción. Las dos filas de SDO son las **estimaciones** sobre el experimento
+del paper. Que las tres vías coincidan en 0.650000 dice que el optimizador no introduce sesgo;
+la diferencia de 0.0012 de SDO es numérica y estadística (paso de diferencias finitas y peso del
+experimento ruidoso), no física.
+
 ## 11. Lista de comprobación
 
 1. Escalar los parámetros a orden unidad; un parámetro que vale $10^{-8}$ arruina el
