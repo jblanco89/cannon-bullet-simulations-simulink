@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentación del repositorio
+    url: https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/README.md
+    about: Recorrido de los cuatro modelos, inicio rápido y valores de referencia.
+  - name: Sitio publicado (GitHub Pages)
+    url: https://jblanco89.github.io/cannon-bullet-simulations-simulink/
+    about: Documento interactivo sobre la deriva giroscópica y los cuatro papers en PDF.
+  - name: Guía de contribución
+    url: https://github.com/jblanco89/cannon-bullet-simulations-simulink/blob/main/CONTRIBUTING.md
+    about: Requisitos, reglas del proyecto, estilo de commits y checklist del pull request.

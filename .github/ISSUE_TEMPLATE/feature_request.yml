@@ -1,0 +1,70 @@
+name: Propuesta de mejora
+description: Una etapa nueva, una variante del modelo o una mejora de las herramientas.
+title: "[Idea]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Las propuestas pequeñas (una errata, un enlace roto) pueden ir directamente a un pull
+        request. Para cambios de física, estructura del modelo o del curso, abre este issue antes
+        de escribir código.
+
+  - type: textarea
+    id: motivacion
+    attributes:
+      label: Qué problema resuelve
+      description: Qué falta hoy y a quién le sirve.
+      placeholder: El modelo #2 usa densidad constante; a 3 km el error de arrastre es notable.
+    validations:
+      required: true
+
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: Propuesta
+      description: Qué cambiarías y cómo se comprobaría.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: alcance
+    attributes:
+      label: Alcance
+      options:
+        - Física o modelo de Simulink
+        - Módulo optim/
+        - Papers y documentación
+        - Curso de posgrado
+        - Sitio web
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternativas
+    attributes:
+      label: Alternativas consideradas
+      description: Otras formas de resolverlo y por qué no las eliges.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: implementacion
+    attributes:
+      label: ¿Puedes implementarlo tú?
+      options:
+        - Sí, con orientación
+        - Sí, sin ayuda
+        - No, solo propongo
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: comprobaciones
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: He revisado que no exista una propuesta igual abierta.
+          required: true
+        - label: Entiendo que los modelos de referencia no deben cambiar sus resultados sin justificarlo.
+          required: true

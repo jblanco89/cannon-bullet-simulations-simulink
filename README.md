@@ -190,6 +190,13 @@ make_readme_gifs([1 2])   % solo algunos
 El GIF de #3 se genera aparte con `results/cannon_bullet_3/make_sdo_gif.m`, que reconstruye la
 animación de la estimación a partir de `results/cannon_bullet_3/sdo_replay_estimation/`.
 
+## Contribuir
+
+¿Un error, una errata o una etapa nueva? Abre un
+[issue](https://github.com/jblanco89/cannon-bullet-simulations-simulink/issues) con la plantilla
+correspondiente y sigue [`CONTRIBUTING.md`](CONTRIBUTING.md). Los issues marcados como
+`good first issue` están pensados para empezar.
+
 ## Convenciones que conviene conocer
 
 - **Ejes:** #1–#3 usan `y` vertical; #4 usa `z` vertical, `y` lateral y `x` alcance. No mezcles

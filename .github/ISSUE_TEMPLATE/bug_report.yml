@@ -1,0 +1,90 @@
+name: Error de simulación o resultados
+description: Algo falla, no simula o los números no coinciden con los de referencia.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por el informe. Antes de enviarlo, comprueba que MATLAB está abierto en la
+        **raíz del repositorio** y que has ejecutado el wrapper (`run_cannon_bullet_N`), no solo
+        el botón Run de Simulink.
+
+  - type: input
+    id: matlab
+    attributes:
+      label: Versión de MATLAB
+      description: Salida de `version` (por ejemplo, 24.1.0.2689473 (R2024a) Update 6).
+      placeholder: R2024a Update 6
+    validations:
+      required: true
+
+  - type: input
+    id: toolboxes
+    attributes:
+      label: Toolboxes instalados
+      description: Los relevantes para el caso (Simulink, Simulink Design Optimization, Optimization Toolbox).
+      placeholder: Simulink 24.1, Optimization Toolbox 24.1
+
+  - type: dropdown
+    id: modelo
+    attributes:
+      label: Dónde ocurre
+      options:
+        - cannon_bullet_1 (vacío)
+        - cannon_bullet_2 (arrastre)
+        - cannon_bullet_3 (SDO)
+        - cannon_bullet_4 (3D)
+        - air_resistance
+        - optim/ (Gauss-Newton)
+        - Docs, papers o sitio web
+        - No lo sé
+    validations:
+      required: true
+
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos para reproducirlo
+      description: Comandos exactos, en orden.
+      placeholder: |
+        1. Abrir MATLAB en la raíz del repo
+        2. run_cannon_bullet_2
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: esperado
+    attributes:
+      label: Resultado esperado
+      description: Si es un modelo, indica el valor de referencia del README.
+      placeholder: R = 8015.22 m, Hmax = 3607.75 m, T = 53.20 s
+    validations:
+      required: true
+
+  - type: textarea
+    id: obtenido
+    attributes:
+      label: Resultado obtenido
+      description: Mensaje de error completo o cifras que salen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidencia
+    attributes:
+      label: Evidencia adicional
+      description: Capturas, traza del error o el `git rev-parse --short HEAD` con el que lo probaste.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: comprobaciones
+    attributes:
+      label: Comprobaciones
+      options:
+        - label: He ejecutado desde la raíz del repositorio y con el wrapper correspondiente.
+          required: true
+        - label: He buscado un issue parecido antes de abrir este.
+          required: true

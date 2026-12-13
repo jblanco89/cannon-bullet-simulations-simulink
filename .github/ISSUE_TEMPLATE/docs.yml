@@ -1,0 +1,44 @@
+name: Error en documentación
+description: Una errata, una ecuación mal escrita, un enlace roto o un PDF desactualizado.
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: documento
+    attributes:
+      label: Documento
+      description: Ruta o título (por ejemplo, docs/cannon_bullet_2_paper.pdf).
+      placeholder: cannon_bullet_4/README.md
+    validations:
+      required: true
+
+  - type: input
+    id: ubicacion
+    attributes:
+      label: Dónde está
+      description: Sección, figura, tabla o página.
+      placeholder: Sección 5, Figura 3, página 6
+
+  - type: textarea
+    id: problema
+    attributes:
+      label: Qué está mal
+      description: Cita el texto o describe el enlace roto.
+    validations:
+      required: true
+
+  - type: textarea
+    id: correccion
+    attributes:
+      label: Corrección propuesta
+      description: El texto nuevo, si lo tienes.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: pdf
+    attributes:
+      label: Sobre los papers
+      options:
+        - label: Si el cambio toca un `.mlx`, hay que reexportar su PDF y adjuntarlo en el PR.
+          required: false
